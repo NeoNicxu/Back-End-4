@@ -1,0 +1,28 @@
+{% extends 'reservas/base.html' %}
+
+{% block title %}{{ accion }} Cancha{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">{{ accion }} Cancha</h4>
+            </div>
+            <div class="card-body">
+                <!-- El enctype='multipart/form-data' es vital para procesar archivos/imágenes -->
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    {{ form.as_p }}
+                    
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'catalogo' %}" class="btn btn-secondary">Cancelar</a>
+                        <button type="submit" class="btn btn-success">Guardar Cancha</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

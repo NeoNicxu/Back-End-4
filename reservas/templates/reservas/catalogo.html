@@ -1,0 +1,99 @@
+{% extends 'reservas/base.html' %}
+
+{% block title %}Catálogo de Canchas{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2 class="mb-3">Catálogo de Canchas</h2>
+        <!-- Formulario de Búsqueda y Filtros exigido por rúbrica -->
+        <form method="GET" class="card p-3 shadow-sm bg-light">
+            <div class="row g-3">
+                <!-- Búsqueda por texto (Multi-campo Q) -->
+                <div class="col-md-4">
+                    <input type="text" name="q" class="form-control" placeholder="Buscar por código o superficie..." value="{{ request.GET.q }}">
+                </div>
+                <!-- Filtro por entidad de contexto -->
+                <div class="col-md-3">
+                    <select name="disciplina" class="form-select">
+                        <option value="">Todas las disciplinas</option>
+                        {% for d in disciplinas %}
+                            <option value="{{ d.id }}" {% if request.GET.disciplina == d.id|stringformat:"s" %}selected{% endif %}>{{ d.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <!-- Ordenamiento -->
+                <div class="col-md-3">
+                    <select name="orden" class="form-select">
+                        <option value="">Ordenar por precio...</option>
+                        <option value="menor_precio" {% if request.GET.orden == 'menor_precio' %}selected{% endif %}>Menor Precio</option>
+                        <option value="mayor_precio" {% if request.GET.orden == 'mayor_precio' %}selected{% endif %}>Mayor Precio</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Filtrar</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Grilla de Tarjetas Bootstrap (Cards) -->
+<div class="row row-cols-1 row-cols-md-3 g-4">
+    {% for cancha in canchas %}
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                {% if cancha.imagen %}
+                    <img src="{{ cancha.imagen.url }}" class="card-img-top" alt="{{ cancha.codigo }}">
+                {% else %}
+                    <!-- Placeholder si no hay imagen -->
+                    <div class="card-img-top bg-secondary text-white d-flex align-items-center justify-content-center">
+                        <span>Sin Imagen</span>
+                    </div>
+                {% endif %}
+                <div class="card-body">
+                    <h5 class="card-title">{{ cancha.codigo }} - {{ cancha.disciplina.nombre }}</h5>
+                    <p class="card-text">
+                        <strong>Superficie:</strong> {{ cancha.superficie }}<br>
+                        <strong>Tarifa Bloque:</strong> ${{ cancha.tarifa_bloque }}<br>
+                        <strong>Estado:</strong> <span class="badge bg-info text-dark">{{ cancha.get_estado_display }}</span>
+                    </p>
+                </div>
+                <div class="card-footer bg-white d-flex justify-content-between">
+                    <!-- Botón conectado a la canasta -->
+                    <a href="{% url 'agregar_cancha' cancha.id %}" class="btn btn-success btn-sm">Reservar</a>
+                    
+                    <!-- Botones de administración ocultos para usuarios normales -->
+                    {% if user.is_staff %}
+                    <div>
+                        <a href="{% url 'editar_cancha' cancha.id %}" class="btn btn-warning btn-sm">Editar</a>
+                        <a href="{% url 'eliminar_cancha' cancha.id %}" class="btn btn-danger btn-sm">Dar de Baja</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="alert alert-warning">No se encontraron canchas que coincidan con la búsqueda.</div>
+        </div>
+    {% endfor %}
+</div>
+
+<!-- Paginación con Paginator -->
+{% if canchas.has_other_pages %}
+<nav aria-label="Navegación de páginas" class="mt-5">
+    <ul class="pagination justify-content-center">
+        {% if canchas.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ canchas.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.disciplina %}&disciplina={{ request.GET.disciplina }}{% endif %}{% if request.GET.orden %}&orden={{ request.GET.orden }}{% endif %}">Anterior</a></li>
+        {% endif %}
+        
+        <li class="page-item active"><span class="page-link">Página {{ canchas.number }} de {{ canchas.paginator.num_pages }}</span></li>
+        
+        {% if canchas.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ canchas.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.disciplina %}&disciplina={{ request.GET.disciplina }}{% endif %}{% if request.GET.orden %}&orden={{ request.GET.orden }}{% endif %}">Siguiente</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
