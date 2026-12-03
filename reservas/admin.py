@@ -39,3 +39,5 @@ class CanchaAdmin(admin.ModelAdmin):
             'fields': ('imagen',)
         }),
     )
+
+#correcto
