@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consumo API REST - CanchasPro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Front End - Consumo API REST (Canchas)</h2>
+        <a href="/" class="btn btn-outline-secondary">Volver al Inicio</a>
+    </div>
+
+    <!-- Barra para Token JWT -->
+    <div class="card mb-4 border-primary">
+        <div class="card-body">
+            <label class="form-label fw-bold">Token JWT (Bearer) - Usar al activar IsAuthenticated en clases:</label>
+            <div class="input-group">
+                <input type="text" id="jwtToken" class="form-control" placeholder="Pega aquí el token 'access' obtenido en /api/token/">
+                <button class="btn btn-primary" onclick="cargarCanchas()">Probar GET / Recargar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="alerta" class="alert d-none"></div>
+
+    <div class="row">
+        <!-- Formulario dinámico para POST y PUT -->
+        <div class="col-md-4">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-dark text-white" id="tituloForm">Crear Nueva Cancha (POST)</div>
+                <div class="card-body">
+                    <small id="infoDisciplinas" class="text-muted d-block mb-2"></small>
+                    <input type="hidden" id="editId">
+                    <div id="camposDinamicos"></div>
+                    <div class="d-grid gap-2 mt-3">
+                        <button class="btn btn-success" onclick="guardarCancha()">Guardar (POST / PUT)</button>
+                        <button class="btn btn-secondary btn-sm" onclick="limpiarFormulario()">Limpiar / Modo Crear</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de resultados (GET y DELETE) -->
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">Listado desde API (GET)</div>
+                <div class="card-body table-responsive">
+                    <table class="table table-striped align-middle">
+                        <thead id="tablaHead"></thead>
+                        <tbody id="tablaBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = '/api/canchas/';
+    let camposModelo = [];
+
+    function obtenerHeaders() {
+        const headers = { 'Content-Type': 'application/json' };
+        const token = document.getElementById('jwtToken').value.trim();
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+        return headers;
+    }
+
+    function mostrarAlerta(mensaje, tipo) {
+        const alerta = document.getElementById('alerta');
+        alerta.className = `alert alert-${tipo}`;
+        alerta.textContent = mensaje;
+        alerta.classList.remove('d-none');
+    }
+
+    async function cargarDisciplinasInfo() {
+        try {
+            const res = await fetch('/api/disciplinas/', { headers: obtenerHeaders() });
+            if (res.ok) {
+                const disciplinas = await res.json();
+                const texto = disciplinas.map(d => `ID ${d.id}: ${d.nombre || d.titulo || 'Disciplina'}`).join(' | ');
+                if (texto) {
+                    document.getElementById('infoDisciplinas').textContent = `Disciplinas válidas -> ${texto}`;
+                }
+            }
+        } catch (e) {}
+    }
+
+    async function cargarCanchas() {
+        try {
+            const res = await fetch(API_URL, { headers: obtenerHeaders() });
+            const data = await res.json();
+
+            if (!res.ok) {
+                mostrarAlerta(`Error ${res.status}: ${data.detail || 'No autorizado (Falta Token JWT)'}`, 'danger');
+                document.getElementById('tablaBody').innerHTML = '';
+                return;
+            }
+
+            document.getElementById('alerta').classList.add('d-none');
+            renderizarTablaYFormulario(data);
+            cargarDisciplinasInfo();
+        } catch (err) {
+            mostrarAlerta('Error de conexión con la API.', 'danger');
+        }
+    }
+
+    function renderizarTablaYFormulario(data) {
+        const thead = document.getElementById('tablaHead');
+        const tbody = document.getElementById('tablaBody');
+        tbody.innerHTML = '';
+
+        if (data.length === 0) {
+            thead.innerHTML = '<tr><th>Sin registros en la base de datos</th></tr>';
+            return;
+        }
+
+        const keys = Object.keys(data[0]).filter(k => k !== 'imagen');
+        camposModelo = keys.filter(k => k !== 'id');
+
+        thead.innerHTML = `<tr>${keys.map(k => `<th>${k.toUpperCase()}</th>`).join('')}<th>ACCIONES</th></tr>`;
+
+        data.forEach(item => {
+            const celdas = keys.map(k => `<td>${item[k]}</td>`).join('');
+            tbody.innerHTML += `
+                <tr>
+                    ${celdas}
+                    <td>
+                        <button class="btn btn-warning btn-sm" onclick='prepararEdicion(${JSON.stringify(item)})'>Editar (PUT)</button>
+                        <button class="btn btn-danger btn-sm" onclick="eliminarCancha(${item.id})">Eliminar (DELETE)</button>
+                    </td>
+                </tr>`;
+        });
+
+        construirInputs(data[0]);
+    }
+
+    function construirInputs(ejemplo) {
+        const contenedor = document.getElementById('camposDinamicos');
+        if (contenedor.innerHTML !== '') return;
+
+        camposModelo.forEach(campo => {
+            const valorEjemplo = ejemplo[campo];
+            const tipo = typeof valorEjemplo === 'boolean' ? 'checkbox' : (typeof valorEjemplo === 'number' ? 'number' : 'text');
+            if (tipo === 'checkbox') {
+                contenedor.innerHTML += `
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="campo_${campo}" checked>
+                        <label class="form-check-label">${campo}</label>
+                    </div>`;
+            } else {
+                contenedor.innerHTML += `
+                    <div class="mb-2">
+                        <label class="form-label mb-1">${campo}</label>
+                        <input type="${tipo}" class="form-control form-control-sm" id="campo_${campo}" placeholder="Ej: ${valorEjemplo ?? ''}">
+                    </div>`;
+            }
+        });
+    }
+
+    function prepararEdicion(item) {
+        document.getElementById('editId').value = item.id;
+        document.getElementById('tituloForm').textContent = `Editando Cancha ID #${item.id} (PUT)`;
+        camposModelo.forEach(campo => {
+            const el = document.getElementById(`campo_${campo}`);
+            if (el.type === 'checkbox') el.checked = Boolean(item[campo]);
+            else el.value = item[campo] ?? '';
+        });
+    }
+
+    function limpiarFormulario() {
+        document.getElementById('editId').value = '';
+        document.getElementById('tituloForm').textContent = 'Crear Nueva Cancha (POST)';
+        camposModelo.forEach(campo => {
+            const el = document.getElementById(`campo_${campo}`);
+            if (el.type === 'checkbox') el.checked = true;
+            else el.value = '';
+        });
+    }
+
+    async function guardarCancha() {
+        const editId = document.getElementById('editId').value;
+        const payload = {};
+
+        camposModelo.forEach(campo => {
+            const el = document.getElementById(`campo_${campo}`);
+            if (el.type === 'checkbox') payload[campo] = el.checked;
+            else if (el.type === 'number') payload[campo] = Number(el.value);
+            else payload[campo] = el.value;
+        });
+
+        const url = editId ? `${API_URL}${editId}/` : API_URL;
+        const metodo = editId ? 'PUT' : 'POST';
+
+        const res = await fetch(url, {
+            method: metodo,
+            headers: obtenerHeaders(),
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+            mostrarAlerta(`Operación ${metodo} exitosa.`, 'success');
+            limpiarFormulario();
+            cargarCanchas();
+        } else {
+            mostrarAlerta(`Error ${res.status}: ${JSON.stringify(data)}`, 'danger');
+        }
+    }
+
+    async function eliminarCancha(id) {
+        if (!confirm(`¿Eliminar cancha ID ${id}?`)) return;
+        const res = await fetch(`${API_URL}${id}/`, {
+            method: 'DELETE',
+            headers: obtenerHeaders()
+        });
+
+        if (res.ok || res.status === 204) {
+            mostrarAlerta(`Cancha ID ${id} eliminada (DELETE).`, 'warning');
+            cargarCanchas();
+        } else {
+            const data = await res.json();
+            mostrarAlerta(`Error ${res.status}: ${data.detail || 'No autorizado'}`, 'danger');
+        }
+    }
+
+    cargarCanchas();
+</script>
+</body>
+</html>
