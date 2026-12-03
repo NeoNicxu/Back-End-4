@@ -40,4 +40,3 @@ class CanchaAdmin(admin.ModelAdmin):
         }),
     )
 
-#correcto
