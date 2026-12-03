@@ -1,9 +1,19 @@
+# Sistema de Gestión de Complejo Deportivo - API RESTful & JWT
+Proyecto desarrollado para la Evaluación Sumativa N° 04 de la asignatura Programación Back End (INACAP). Implementa una API RESTful con Django REST Framework, autenticación mediante JSON Web Tokens (JWT), administración personalizada en español con control de permisos por grupos y una interfaz Front End desacoplada que consume los endpoints mediante JavaScript (fetch).
+
+# Tecnologías Utilizadas
+Python 3 & Django
+Django REST Framework (djangorestframework)
+Simple JWT (djangorestframework-simplejwt)
+SQLite3
+HTML5, Bootstrap 5 y JavaScript (fetch API)
+
 # Complejo Deportivo y Canchas (CanchasPro)
 
 ## Ficha de Registro y Aprobación de la Propuesta
 * **Nombre de la Organización o Plataforma:** CanchasPro - Complejo Deportivo
 * **Modelo de Negocio / Giro:** Complejo Deportivo / Canchas
-* **Integrantes del Equipo:** Nicolás Aguayo
+* **Integrantes del Equipo:** Nicolás Aguayo - Cristóbal Zurita
 * **Entidad de Contexto / Agrupación (ORM):** Disciplina (Fútbol, Pádel, Tenis)
 * **Entidad Principal Gestionable (ORM):** Cancha
 * **Propósito de la Sesión (request.session):** Reserva de Jornada: Selección de bloques horarios e implementos con desglose total.
@@ -14,8 +24,8 @@
 
 1. **Clonar el repositorio y entrar a la carpeta:**
 
-       git clone [URL_DE_TU_REPOSITORIO]
-       cd [NOMBRE_DE_LA_CARPETA]
+       git clone [https://github.com/NeoNicxu/Back-End-4.git]
+       cd [Back-End-4]
 
 2. **Crear y activar el entorno virtual:**
 
