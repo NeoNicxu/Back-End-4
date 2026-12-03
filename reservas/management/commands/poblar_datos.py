@@ -1,6 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
 from reservas.models import Disciplina, Cancha
+from django.contrib.auth.models import Group, Permission
 
 class Command(BaseCommand):
     help = 'Puebla la base de datos con disciplinas, canchas y usuarios de prueba.'
@@ -12,10 +13,22 @@ class Command(BaseCommand):
         if not User.objects.filter(username='admin').exists():
             User.objects.create_superuser('admin', 'admin@complejo.cl', 'admin123')
             self.stdout.write(self.style.SUCCESS('Usuario superadmin creado (admin / admin123)'))
-        
-        if not User.objects.filter(username='cliente1').exists():
-            User.objects.create_user('cliente1', 'cliente@complejo.cl', 'cliente123')
+
+        cliente1, creado = User.objects.get_or_create(
+            username='cliente1',
+            defaults={'email': 'cliente@complejo.cl'}
+        )
+        if creado:
+            cliente1.set_password('cliente123')
+            cliente1.save()
             self.stdout.write(self.style.SUCCESS('Usuario estándar creado (cliente1 / cliente123)'))
+
+        grupo_limitado, _ = Group.objects.get_or_create(name='Operadores_Limitados')
+        permiso_ver = Permission.objects.filter(codename='view_cancha').first()
+        if permiso_ver:
+            grupo_limitado.permissions.add(permiso_ver)
+        cliente1.groups.add(grupo_limitado)
+        
 
         # 2. Crear 4 Disciplinas (Clasificadores)
         disciplinas_data = ['Fútbol 7', 'Fútbol 11', 'Pádel', 'Tenis']
