@@ -14,4 +14,9 @@ urlpatterns = [
     path('reserva/restar/<int:cancha_id>/', views.restar_cancha, name='restar_cancha'),
     path('reserva/eliminar_item/<int:cancha_id>/', views.eliminar_cancha_reserva, name='eliminar_cancha_reserva'),
     path('reserva/limpiar/', views.limpiar_reserva, name='limpiar_reserva'),
+    # Rutas API (Módulo 5)
+    path('api/canchas/', views.api_canchas_lista, name='api_canchas_lista'),
+    path('api/canchas/<int:pk>/', views.api_cancha_detalle, name='api_cancha_detalle'),
+    path('api/disciplinas/', views.api_disciplinas_lista, name='api_disciplinas_lista'),
+    path('frontend-api/', views.frontend_api, name='frontend_api'),
 ]

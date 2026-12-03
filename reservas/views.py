@@ -152,3 +152,61 @@ def ver_reserva(request):
         'total_final': total_final
     }
     return render(request, 'reservas/reserva.html', context)
+
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework import status
+from .serializers import CanchaSerializer, DisciplinaSerializer
+
+
+@api_view(['GET', 'POST'])
+# @permission_classes([IsAuthenticated])  # <--- DESCOMENTAR EN LA REVISIÓN EN CLASES
+def api_canchas_lista(request):
+    if request.method == 'GET':
+        canchas = Cancha.objects.all()
+        serializer = CanchaSerializer(canchas, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    elif request.method == 'POST':
+        serializer = CanchaSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
+# @permission_classes([IsAuthenticated])  # <--- DESCOMENTAR EN LA REVISIÓN EN CLASES
+def api_cancha_detalle(request, pk):
+    try:
+        cancha = Cancha.objects.get(pk=pk)
+    except Cancha.DoesNotExist:
+        return Response({'error': 'Cancha no encontrada'}, status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'GET':
+        serializer = CanchaSerializer(cancha)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    elif request.method in ['PUT', 'PATCH']:
+        parcial = (request.method == 'PATCH')
+        serializer = CanchaSerializer(cancha, data=request.data, partial=parcial)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    elif request.method == 'DELETE':
+        cancha.delete()
+        return Response({'mensaje': 'Cancha eliminada correctamente'}, status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(['GET'])
+def api_disciplinas_lista(request):
+    disciplinas = Disciplina.objects.all()
+    serializer = DisciplinaSerializer(disciplinas, many=True)
+    return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+def frontend_api(request):
+    return render(request, 'reservas/frontend_api.html')
