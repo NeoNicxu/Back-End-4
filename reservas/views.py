@@ -161,7 +161,7 @@ from .serializers import CanchaSerializer, DisciplinaSerializer
 
 
 @api_view(['GET', 'POST'])
-# @permission_classes([IsAuthenticated])  # <--- DESCOMENTAR EN LA REVISIÓN EN CLASES
+# @permission_classes([IsAuthenticated])  # <--- DESCOMENTAR
 def api_canchas_lista(request):
     if request.method == 'GET':
         canchas = Cancha.objects.all()
@@ -177,7 +177,7 @@ def api_canchas_lista(request):
 
 
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
-# @permission_classes([IsAuthenticated])  # <--- DESCOMENTAR EN LA REVISIÓN EN CLASES
+# @permission_classes([IsAuthenticated])  # <--- DESCOMENTAR
 def api_cancha_detalle(request, pk):
     try:
         cancha = Cancha.objects.get(pk=pk)
